@@ -272,43 +272,78 @@ function admin_(b) { var w = who_(b); if (!w.admin) throw new Error('Only the ad
 function dropFeedCache_() { try { CacheService.getScriptCache().remove('feed'); } catch (e) { /* optimization only */ } }
 
 /* ------------------------------------------ preaching calendar (follows your Drive document) */
-// Reads the Google Doc named like "2026 Preaching Calendar" and shares each Sunday's title and Scripture on the Home page.
-// Week 1 to 4 in the calendar means the 1st to 4th Sunday of that month (a 5th Sunday has no entry).
+// Reads the Google Docs named like "2026 Preaching Calendar" or "2027 Preaching & Teaching Calendar" and shares each Sunday's title and Scripture on the Home page.
+// Two layouts are understood:
+//   2026 style: one row per month (Month | Theme | ... | "Wk 1: Title (Ref)" lines). Week 1 to 4 means the 1st to 4th Sunday (a 5th Sunday has no entry).
+//   2027 style: one row per week (Wk | Wednesday | Sunday "Jan 3" | Title | Scripture | Notes), with the month heading ("January — New Creation (EXALT)") just above each table.
+// This year's and next year's documents are both read, so the last days of December can already show the first Sunday of January.
+var MONTHS_ = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 function nthSunday_(year, month, n) {
   var first = (7 - new Date(Date.UTC(year, month - 1, 1)).getUTCDay()) % 7 + 1, day = first + (n - 1) * 7;
   if (n < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return '';
   return year + '-' + (month < 10 ? '0' : '') + month + '-' + (day < 10 ? '0' : '') + day;
 }
-function parsePreaching_(rows, year) {
-  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, out = [];
-  rows.forEach(function (c) {
-    var m = MON[String(c[0] || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toLowerCase()];
+function monthNum_(s) { return MONTHS_[String(s || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toLowerCase()] || 0; }
+function cleanTitle_(s) { return txt_(String(s || '').replace(/\\/g, '').replace(/\[[^\]\n]*\]/g, ' ').replace(/\s+/g, ' '), 100); }
+function themeFromHeading_(h) {
+  var m = /^\s*([A-Za-z]+)\s*[\u2014\u2013-]+\s*([^(\u00b7\n]+)/.exec(String(h || ''));
+  return m && monthNum_(m[1]) ? txt_(m[2], 80) : '';
+}
+// rows: arrays of cell texts; heads (optional): the heading just above the table each row came from.
+function parsePreaching_(rows, year, heads) {
+  var out = [], weekly = null;
+  rows.forEach(function (c, i) {
+    var lower = c.map(function (x) { return String(x || '').replace(/[*\\]/g, '').trim().toLowerCase(); });
+    if (lower.indexOf('sunday') >= 0 && lower.indexOf('scripture') >= 0) { weekly = { sun: lower.indexOf('sunday'), title: lower.indexOf('title'), ref: lower.indexOf('scripture') }; return; }
+    if (weekly && c.length > weekly.ref) {
+      var sd = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})/.exec(String(c[weekly.sun] || '')), mo = sd ? monthNum_(sd[1]) : 0;
+      if (!mo) return;
+      var day = Number(sd[2]), d = year + '-' + (mo < 10 ? '0' : '') + mo + '-' + (day < 10 ? '0' : '') + day;
+      var title = cleanTitle_(c[weekly.title]), ref = txt_(String(c[weekly.ref] || '').replace(/\s+/g, ' '), 40);
+      if (title && ref && new Date(d + 'T12:00:00Z').getUTCDay() === 0) out.push({ date: d, month: mo, theme: themeFromHeading_(heads && heads[i]), title: title, ref: ref });
+      return;
+    }
+    var m = monthNum_(c[0]);
     if (!m || c.length < 2) return;
     var theme = txt_(c[1], 80), text = String(c[c.length - 1] || ''), re = /Wk\s*(\d)\s*:\s*([^\n(]+?)\s*\(([^)\n]+)\)/g, x;
     while ((x = re.exec(text))) {
-      var d = nthSunday_(year, m, Number(x[1]));
-      if (d) out.push({ date: d, month: m, theme: theme, title: txt_(x[2], 100), ref: txt_(x[3], 40) });
+      var dd = nthSunday_(year, m, Number(x[1]));
+      if (dd) out.push({ date: dd, month: m, theme: theme, title: txt_(x[2], 100), ref: txt_(x[3], 40) });
     }
   });
   return out;
 }
 function findPreachingFile_(year) {
-  var it = DriveApp.searchFiles("title contains 'Preaching Cal' and mimeType = 'application/vnd.google-apps.document' and trashed = false"), best = null;
-  while (it.hasNext()) { var f = it.next(); if (f.getName().indexOf(String(year)) >= 0 && (!best || f.getLastUpdated() > best.getLastUpdated())) best = f; }
+  var it = DriveApp.searchFiles("title contains 'Preaching' and title contains 'Cal' and mimeType = 'application/vnd.google-apps.document' and trashed = false"), best = null;
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); if (n.indexOf(String(year)) >= 0 && /preaching/i.test(n) && /cal/i.test(n) && (!best || f.getLastUpdated() > best.getLastUpdated())) best = f; }
   return best;
+}
+// Reads every table of a document, remembering the heading just above each table.
+function readPreachingDoc_(id, year) {
+  var body = DocumentApp.openById(id).getBody(), rows = [], heads = [];
+  var add = function (t, head) { for (var r = 0; r < t.getNumRows(); r++) { var row = t.getRow(r), cells = []; for (var c = 0; c < row.getNumCells(); c++) cells.push(row.getCell(c).getText()); rows.push(cells); heads.push(head); } };
+  if (typeof body.getNumChildren === 'function') {
+    var head = '';
+    for (var i = 0; i < body.getNumChildren(); i++) {
+      var el = body.getChild(i), type = String(el.getType());
+      if (type === 'TABLE') add(el.asTable(), head);
+      else if (type === 'PARAGRAPH') { var tx = el.asParagraph().getText(); if (themeFromHeading_(tx)) head = tx; }
+    }
+  } else body.getTables().forEach(function (t) { add(t, ''); });
+  return parsePreaching_(rows, year, heads);
 }
 function preachingFromDrive_() {
   var cache = CacheService.getScriptCache(), hit = cache.get('preach');
   if (hit) return JSON.parse(hit);
   var out = [];
   try {
-    var year = Number(Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy')), f = findPreachingFile_(year), rows = [];
-    if (f) {
-      DocumentApp.openById(f.getId()).getBody().getTables().forEach(function (t) {
-        for (var r = 0; r < t.getNumRows(); r++) { var row = t.getRow(r), cells = []; for (var c = 0; c < row.getNumCells(); c++) cells.push(row.getCell(c).getText()); rows.push(cells); }
-      });
-      out = parsePreaching_(rows, year);
-    }
+    var year = Number(Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy')), seen = {};
+    [year, year + 1].forEach(function (y) {
+      var f = findPreachingFile_(y);
+      if (!f) return;
+      try { readPreachingDoc_(f.getId(), y).forEach(function (w) { if (!seen[w.date]) { seen[w.date] = 1; out.push(w); } }); } catch (e) { /* skip this document */ }
+    });
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   } catch (e) { out = []; }
   try { cache.put('preach', JSON.stringify(out), out.length ? 21600 : 600); } catch (e) { /* ignore */ }
   return out;
@@ -317,7 +352,7 @@ function preachingFromDrive_() {
 function checkPreachingCalendar() {
   cacheClearPreach_();
   var list = preachingFromDrive_();
-  Logger.log(list.length ? 'Found ' + list.length + ' Sundays in your preaching calendar. First: ' + list[0].date + ' ' + list[0].title + ' (' + list[0].ref + ')' : 'No preaching calendar found. Check that a Google Doc with "Preaching Cal" and this year in its name is in your Drive.');
+  Logger.log(list.length ? 'Found ' + list.length + ' Sundays in your preaching calendar. First: ' + list[0].date + ' ' + list[0].title + ' (' + list[0].ref + ')' : 'No preaching calendar found. Check that a Google Doc with "Preaching", "Calendar" and this year in its name is in your Drive.');
 }
 function cacheClearPreach_() { try { CacheService.getScriptCache().remove('preach'); CacheService.getScriptCache().remove('feed'); } catch (e) { /* ignore */ } }
 

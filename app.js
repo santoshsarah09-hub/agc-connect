@@ -180,7 +180,7 @@ function bookIdx(raw) { // "Gen", "1 Cor", "Matt", "Psalm" ... -> index in BOOKS
 }
 function yvUrl(ref, v) {
   const base = 'https://www.bible.com/bible/' + v.yv + '/';
-  const m = String(ref).trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?(?:\s*,.*)?$/);
+  const m = String(ref).trim().match(/^(.+?)\s+(\d+)(?::(\d+)(?:\s*[-–]\s*(\d+))?)?(?:\s*[,;].*|\s*[-–]\s*\d+\s*)?$/);
   if (!m) return base + 'JHN.1.' + v.abbr;
   const i = bookIdx(m[1]);
   if (i < 0) return base + 'JHN.1.' + v.abbr;

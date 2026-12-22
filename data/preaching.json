@@ -1,6 +1,5 @@
 {
- "_note": "From the 2026 Preaching Calendar in Drive (Wk 1-4 = the 1st to 4th Sunday of each month). The Hub script reads the live Drive calendar when connected; this file is the fallback. A 5th Sunday has no entry, so Home shows the Verse of the Day.",
- "year": 2026,
+ "_note": "From the 2026 Preaching Calendar and the 2027 Preaching & Teaching Calendar in Drive (one entry per Sunday). The Hub script reads the live Drive calendars when connected; this file is the fallback. A Sunday with no entry shows the Verse of the Day. Updated Dec 21, 2026: Dec 27, 2026 is Pressing On (Phil 3:12-14), and the 2027 Sundays were added.",
  "weeks": [
   {
    "date": "2026-01-04",
@@ -335,8 +334,376 @@
    "date": "2026-12-27",
    "month": 12,
    "theme": "New Creation",
-   "title": "The Eternal City",
-   "ref": "Rev 22:1-5"
+   "title": "Pressing On",
+   "ref": "Phil 3:12-14"
+  },
+  {
+   "date": "2027-01-03",
+   "month": 1,
+   "theme": "New Creation",
+   "title": "A New Year, A New Creation",
+   "ref": "2 Cor 5:17"
+  },
+  {
+   "date": "2027-01-10",
+   "month": 1,
+   "theme": "New Creation",
+   "title": "The Right to Become",
+   "ref": "John 1:12-13"
+  },
+  {
+   "date": "2027-01-17",
+   "month": 1,
+   "theme": "New Creation",
+   "title": "Redeemed and Forgiven",
+   "ref": "Col 1:13-14"
+  },
+  {
+   "date": "2027-01-24",
+   "month": 1,
+   "theme": "New Creation",
+   "title": "Marked and Guaranteed",
+   "ref": "Eph 1:13-14"
+  },
+  {
+   "date": "2027-01-31",
+   "month": 1,
+   "theme": "New Creation",
+   "title": "Righteous in Him",
+   "ref": "2 Cor 5:21"
+  },
+  {
+   "date": "2027-02-07",
+   "month": 2,
+   "theme": "Alive in Christ",
+   "title": "Made Alive Together",
+   "ref": "Eph 2:1-7"
+  },
+  {
+   "date": "2027-02-14",
+   "month": 2,
+   "theme": "Alive in Christ",
+   "title": "Rooted and Grounded in Love",
+   "ref": "Eph 3:14-19"
+  },
+  {
+   "date": "2027-02-21",
+   "month": 2,
+   "theme": "Alive in Christ",
+   "title": "Hidden with Christ",
+   "ref": "Col 3:1-4"
+  },
+  {
+   "date": "2027-02-28",
+   "month": 2,
+   "theme": "Alive in Christ",
+   "title": "Complete in Him",
+   "ref": "Col 2:9-10"
+  },
+  {
+   "date": "2027-03-07",
+   "month": 3,
+   "theme": "The Cross and the Empty Tomb",
+   "title": "Crucified with Christ",
+   "ref": "Gal 2:20"
+  },
+  {
+   "date": "2027-03-14",
+   "month": 3,
+   "theme": "The Cross and the Empty Tomb",
+   "title": "No Condemnation",
+   "ref": "Rom 8:1-4"
+  },
+  {
+   "date": "2027-03-21",
+   "month": 3,
+   "theme": "The Cross and the Empty Tomb",
+   "title": "The King Who Comes to Save",
+   "ref": "Matt 21:1-11"
+  },
+  {
+   "date": "2027-03-28",
+   "month": 3,
+   "theme": "The Cross and the Empty Tomb",
+   "title": "He Is Risen",
+   "ref": "John 20:1-18"
+  },
+  {
+   "date": "2027-04-04",
+   "month": 4,
+   "theme": "The Spirit Within",
+   "title": "Another Helper",
+   "ref": "John 14:15-27"
+  },
+  {
+   "date": "2027-04-11",
+   "month": 4,
+   "theme": "The Spirit Within",
+   "title": "Born of the Spirit",
+   "ref": "John 3:1-8"
+  },
+  {
+   "date": "2027-04-18",
+   "month": 4,
+   "theme": "The Spirit Within",
+   "title": "Led by the Spirit",
+   "ref": "Rom 8:14-17"
+  },
+  {
+   "date": "2027-04-25",
+   "month": 4,
+   "theme": "The Spirit Within",
+   "title": "Walking by the Spirit",
+   "ref": "Gal 5:16-18, 25"
+  },
+  {
+   "date": "2027-05-02",
+   "month": 5,
+   "theme": "Pentecost",
+   "title": "Wait for the Promise",
+   "ref": "Luke 24:44-49"
+  },
+  {
+   "date": "2027-05-09",
+   "month": 5,
+   "theme": "Pentecost",
+   "title": "A Faith That Is Passed Down",
+   "ref": "2 Tim 1:3-7"
+  },
+  {
+   "date": "2027-05-16",
+   "month": 5,
+   "theme": "Pentecost",
+   "title": "The Promise Fulfilled",
+   "ref": "Acts 2:1-21"
+  },
+  {
+   "date": "2027-05-23",
+   "month": 5,
+   "theme": "Pentecost",
+   "title": "The Promise Is for You",
+   "ref": "Acts 2:38-39; 19:1-7"
+  },
+  {
+   "date": "2027-05-30",
+   "month": 5,
+   "theme": "Pentecost",
+   "title": "Rivers of Living Water",
+   "ref": "John 7:37-39"
+  },
+  {
+   "date": "2027-06-06",
+   "month": 6,
+   "theme": "Fruit, Gifts and Family",
+   "title": "The Fruit of the Spirit",
+   "ref": "Gal 5:22-23"
+  },
+  {
+   "date": "2027-06-13",
+   "month": 6,
+   "theme": "Fruit, Gifts and Family",
+   "title": "Gifts for the Common Good",
+   "ref": "1 Cor 12:1-11"
+  },
+  {
+   "date": "2027-06-20",
+   "month": 6,
+   "theme": "Fruit, Gifts and Family",
+   "title": "A Father Who Runs",
+   "ref": "Luke 15:11-24"
+  },
+  {
+   "date": "2027-06-27",
+   "month": 6,
+   "theme": "Fruit, Gifts and Family",
+   "title": "Groaning with Hope: When We Don't Know How to Pray",
+   "ref": "Rom 8:18-27"
+  },
+  {
+   "date": "2027-07-04",
+   "month": 7,
+   "theme": "Free and Training",
+   "title": "Free Indeed",
+   "ref": "John 8:31-36"
+  },
+  {
+   "date": "2027-07-11",
+   "month": 7,
+   "theme": "Free and Training",
+   "title": "Train Yourself for Godliness",
+   "ref": "1 Tim 4:7-8"
+  },
+  {
+   "date": "2027-07-18",
+   "month": 7,
+   "theme": "Free and Training",
+   "title": "Hungry for the Word",
+   "ref": "Matt 4:1-4"
+  },
+  {
+   "date": "2027-07-25",
+   "month": 7,
+   "theme": "Free and Training",
+   "title": "Teach Us to Pray",
+   "ref": "Luke 11:1-13"
+  },
+  {
+   "date": "2027-08-01",
+   "month": 8,
+   "theme": "Disciplines of the Heart",
+   "title": "Hunger That Opens Heaven",
+   "ref": "Matt 6:16-18; Isa 58:6-9"
+  },
+  {
+   "date": "2027-08-08",
+   "month": 8,
+   "theme": "Disciplines of the Heart",
+   "title": "Worship Is a Lifestyle",
+   "ref": "Rom 12:1-2"
+  },
+  {
+   "date": "2027-08-15",
+   "month": 8,
+   "theme": "Disciplines of the Heart",
+   "title": "Rest for the Soul",
+   "ref": "Matt 11:28-30"
+  },
+  {
+   "date": "2027-08-22",
+   "month": 8,
+   "theme": "Disciplines of the Heart",
+   "title": "Generous Hearts",
+   "ref": "2 Cor 9:6-8"
+  },
+  {
+   "date": "2027-08-29",
+   "month": 8,
+   "theme": "Disciplines of the Heart",
+   "title": "Why Are You Downcast?",
+   "ref": "Ps 42–43"
+  },
+  {
+   "date": "2027-09-05",
+   "month": 9,
+   "theme": "Leading and Finishing",
+   "title": "Stand Firm: The Shield of Faith",
+   "ref": "Eph 6:10-18"
+  },
+  {
+   "date": "2027-09-12",
+   "month": 9,
+   "theme": "Leading and Finishing",
+   "title": "A Leader Who Builds",
+   "ref": "Neh 2:11-18"
+  },
+  {
+   "date": "2027-09-19",
+   "month": 9,
+   "theme": "Leading and Finishing",
+   "title": "Faithful with What You Have",
+   "ref": "Matt 25:14-30"
+  },
+  {
+   "date": "2027-09-26",
+   "month": 9,
+   "theme": "Leading and Finishing",
+   "title": "Treasure in Jars of Clay",
+   "ref": "2 Cor 4:7-18; Heb 12:1-3"
+  },
+  {
+   "date": "2027-10-03",
+   "month": 10,
+   "theme": "Follow Me",
+   "title": "Come, Follow Me",
+   "ref": "Mark 1:16-20"
+  },
+  {
+   "date": "2027-10-10",
+   "month": 10,
+   "theme": "Follow Me",
+   "title": "Search Me, O God",
+   "ref": "Ps 139:1-6, 23-24"
+  },
+  {
+   "date": "2027-10-17",
+   "month": 10,
+   "theme": "Follow Me",
+   "title": "Building on the Rock",
+   "ref": "Matt 7:24-27"
+  },
+  {
+   "date": "2027-10-24",
+   "month": 10,
+   "theme": "Follow Me",
+   "title": "Beauty for Ashes",
+   "ref": "Isa 61:1-3"
+  },
+  {
+   "date": "2027-10-31",
+   "month": 10,
+   "theme": "Follow Me",
+   "title": "The Righteous Shall Live by Faith",
+   "ref": "Rom 1:16-17"
+  },
+  {
+   "date": "2027-11-07",
+   "month": 11,
+   "theme": "Make Disciples",
+   "title": "Bring One",
+   "ref": "John 1:35-42"
+  },
+  {
+   "date": "2027-11-14",
+   "month": 11,
+   "theme": "Make Disciples",
+   "title": "Priscilla and Aquila: Discipling Behind the Scenes",
+   "ref": "Acts 18:24-28"
+  },
+  {
+   "date": "2027-11-21",
+   "month": 11,
+   "theme": "Make Disciples",
+   "title": "The One Who Came Back",
+   "ref": "Luke 17:11-19"
+  },
+  {
+   "date": "2027-11-28",
+   "month": 11,
+   "theme": "Make Disciples",
+   "title": "Heard in Heaven (Hope)",
+   "ref": "Luke 1:5-25"
+  },
+  {
+   "date": "2027-12-05",
+   "month": 12,
+   "theme": "Advent and Christmas",
+   "title": "Nothing Will Be Impossible",
+   "ref": "Luke 1:26-38"
+  },
+  {
+   "date": "2027-12-12",
+   "month": 12,
+   "theme": "Advent and Christmas",
+   "title": "God with Us",
+   "ref": "Matt 1:18-25"
+  },
+  {
+   "date": "2027-12-19",
+   "month": 12,
+   "theme": "Advent and Christmas",
+   "title": "Good News of Great Joy",
+   "ref": "Luke 2:8-20"
+  },
+  {
+   "date": "2027-12-26",
+   "month": 12,
+   "theme": "Advent and Christmas",
+   "title": "Waiting Ends in His Arms",
+   "ref": "Luke 2:25-38"
   }
+ ],
+ "years": [
+  2026,
+  2027
  ]
 }

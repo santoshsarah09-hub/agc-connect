@@ -104,6 +104,30 @@ t('preaching calendar: the Hub reads the Drive document, week n = nth Sunday, an
   assert(p.some(x => x.ref === 'Gal 5:1, 13') && !p.some(x => x.title === 'Old'), 'this year only');
   assert.strictEqual(env.call('nthSunday_', 2026, 10, 1), '2026-10-04'); assert.strictEqual(env.call('nthSunday_', 2026, 10, 4), '2026-10-25'); assert.strictEqual(env.call('nthSunday_', 2026, 2, 5), '', 'no fifth Sunday in Feb 2026');
 });
+t('preaching calendar: the 2027-style weekly table (heading above, Sunday | Title | Scripture columns) is read, and next year is included', () => {
+  const yr = new Date().getFullYear(), ny = yr + 1;
+  const hdr = ['**Wk**', '**Wednesday Psalm**', '**Sunday**', '**Title**', '**Scripture**', '**Notes**'];
+  env.addDoc('doc3', ny + ' Preaching & Teaching Calendar — The Christ-Life Year', { children: [
+    'How to read this calendar',
+    'January — New Creation (EXALT) · 5 Sundays',
+    [hdr, ['1', 'Dec 30 · Ps 1', 'Jan 3', 'A New Year, A New Creation [LS]', '2 Cor 5:17', 'New year launch'], ['2', 'Jan 6 · Ps 2', 'Jan 10', 'The Right to Become', 'John 1:12-13', '']],
+    'February — Alive in Christ (EDIFY) · 4 Sundays',
+    [hdr, ['6', 'Feb 3 · Ps 6', 'Feb 7', 'Made Alive Together \\[LS\\]', 'Eph 2:1-7', '']],
+    'Key dates', [['Date', 'Occasion'], ['Mar 21', 'Palm Sunday']]
+  ] });
+  delete env.cache.preach; delete env.cache.feed;
+  const all = env.feed().preaching, p = all.filter(x => x.date.startsWith(ny + '-'));
+  const want = d => { const y = ny; for (let day = 1; day <= 7; day++) { const s = y + '-' + d + '-0' + day; if (new Date(s + 'T12:00:00Z').getUTCDay() === 0) return s; } };
+  assert(all.some(x => x.date.startsWith(yr + '-')), 'this year still read');
+  // the test dates only line up with Sundays in 2027; in other years the weekday check drops them, which is the intended safety net
+  if (ny === 2027) {
+    assert.deepStrictEqual(p.map(x => x.title), ['A New Year, A New Creation', 'The Right to Become', 'Made Alive Together'], JSON.stringify(p));
+    assert.strictEqual(p[0].date, '2027-01-03'); assert.strictEqual(p[0].ref, '2 Cor 5:17'); assert.strictEqual(p[0].theme, 'New Creation'); assert.strictEqual(p[2].theme, 'Alive in Christ');
+  }
+  const direct = env.call('parsePreaching_', [hdr, ['1', 'Dec 30 · Ps 1', 'Jan 3', 'A New Year, A New Creation [LS]', '2 Cor 5:17', ''], ['x', 'Mar 21', 'Palm Sunday']], 2027, ['', 'January — New Creation (EXALT) · 5 Sundays', '']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(direct)), [{ date: '2027-01-03', month: 1, theme: 'New Creation', title: 'A New Year, A New Creation', ref: '2 Cor 5:17' }]);
+  assert(!all.some(x => /Ps \d/.test(x.title + x.ref)), 'Wednesday psalms never appear as Sunday text');
+});
 t('preaching calendar: a missing or unreadable document leaves the feed working with an empty list', () => {
   delete env.cache.preach; delete env.cache.feed; env.call('findPreachingFile_', 2000); const f = env.feed(); assert(Array.isArray(f.preaching));
 });

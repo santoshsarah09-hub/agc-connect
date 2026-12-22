@@ -26,7 +26,11 @@ function makeHub(srcPath) {
   const sb = {
     console,
     SpreadsheetApp: { create: n => new SS(n), openById: id => sheetsById[id] },
-    DocumentApp: { openById: id => { if (!docTables[id]) throw new Error('no doc'); const tables = docTables[id].map(rows => ({ getNumRows: () => rows.length, getRow: r => ({ getNumCells: () => rows[r].length, getCell: c => ({ getText: () => rows[r][c] }) }) })); return { getBody: () => ({ getTables: () => tables }) }; } },
+    DocumentApp: { openById: id => { if (!docTables[id]) throw new Error('no doc'); const mkT = rows => ({ getNumRows: () => rows.length, getRow: r => ({ getNumCells: () => rows[r].length, getCell: c => ({ getText: () => rows[r][c] }) }) });
+      const d = docTables[id];
+      if (d.children) { const kids = d.children.map(k => typeof k === 'string' ? { getType: () => 'PARAGRAPH', asParagraph: () => ({ getText: () => k }) } : { getType: () => 'TABLE', asTable: () => mkT(k) });
+        return { getBody: () => ({ getNumChildren: () => kids.length, getChild: i => kids[i], getTables: () => d.children.filter(k => typeof k !== 'string').map(mkT) }) }; }
+      const tables = d.map(mkT); return { getBody: () => ({ getTables: () => tables }) }; } },
     DriveApp: { searchFiles: () => { const l = driveDocs.slice(); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, getRootFolder: () => root, getFileById: id => ({ moveTo: f => moved.push({ id, folder: f.name }), makeCopy: (name, folder) => { const f = { getName: () => name, getUrl: () => 'https://drive/' + name, getMimeType: () => 'application/vnd.google-apps.spreadsheet', getLastUpdated: () => new Date(), setTrashed: () => { const i = folder.files.indexOf(f); if (i >= 0) folder.files.splice(i, 1); env.trashed.push(name); } }; folder.files.push(f); env.copies.push(name); return f; } }), getFolderById: id => { reg(root); return folders[id]; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
     LanguageApp: { translate: (t, f, to) => '[' + to + '] ' + t },
