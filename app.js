@@ -319,9 +319,29 @@ async function nextUpMount(v) {
   const paint = evs => { if (!box.isConnected) return; const h = nextUpHTML(nextUpEvent(evs)); if (box.__h === h) return; box.__h = h; box.innerHTML = h;
     const b = box.querySelector('.nu-cal'); if (b) b.onclick = () => { tabOf.home = 'cal'; render(); };
     if (h && !NEXTUP_GLOWN) setTimeout(() => { NEXTUP_GLOWN = true; }, 100); applyLang(); };
+  box.__paint = paint;
   paint((CALLIVE && CALLIVE.events) || calFromSched(14));
   if (!CALLIVE || Date.now() - CALLIVE.at >= 300000) { const live = await calLive(); if (live) paint(live); }
 }
+// Make the Next up card glow again, e.g. when the app comes back to the front on a phone.
+function nextUpGlow() {
+  const c = document.querySelector('#nextup .nextup'); if (!c) return;
+  c.classList.remove('glow'); void c.offsetWidth; c.classList.add('glow');
+}
+// A phone often reopens the app from memory instead of loading it again. When that happens:
+// get a newer version if there is one, refresh the Next up card, and make it glow.
+let RESUME_AT = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || Date.now() - RESUME_AT < 5000) return; RESUME_AT = Date.now();
+  try {
+    const t = await fetch('./?check=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
+    const nv = (t.match(/app\.js\?v=(\d+)/) || [])[1], cur = ((document.querySelector('script[src*="app.js?v="]') || {}).src || '').match(/v=(\d+)/);
+    if (nv && cur && nv !== cur[1]) { location.reload(); return; }
+  } catch (e) {}
+  const box = document.querySelector('#nextup');
+  if (box && box.__paint) { const live = await calLive(); if (live) box.__paint(live); }
+  nextUpGlow();
+});
 async function homeToday(v) {
   v.innerHTML = `<div id="nextup"></div><button type="button" class="askhero" id="askhero"><span class="askhero-i">💬</span><span><b>Ask Pastor Santosh</b><small>A question, a Bible verse, or a word. Type or speak.</small></span></button>${showcaseHTML()}${tilesHTML()}
     <div class="card votd"><div class="muted" id="vhead">Verse of the Day</div><div class="ref" id="vref" style="font-size:22px">Loading…</div><div id="vtitle"></div>

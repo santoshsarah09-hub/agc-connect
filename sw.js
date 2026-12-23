@@ -1,5 +1,5 @@
 /* AGC Connect service worker: keeps the app and the Ask Pastor Santosh data on the phone so they open fast and work with weak or no internet. */
-const SHELL = 'agc-shell-v2', DATA = 'agc-data-v1';
+const SHELL = 'agc-shell-v3', DATA = 'agc-data-v1';
 const BIG = /\/data\/(bible-web|step|strongs|topics|themes|ask|i18n)\.json$|\/data\/dict\/[a-z]\.json$/;
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -22,7 +22,8 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(SHELL);
     // Files with a version tag (app.js?v=..., style.css?v=...) never change: use the saved copy.
     if (u.searchParams.has('v')) { const hit = await c.match(r); if (hit) return hit; try { return put(c, r, await fetch(r)); } catch (err) { return new Response('', { status: 504 }); } }
-    const net = fetch(r).then(res => put(c, r, res)).catch(() => null);
+    // The page itself always asks the server for its newest copy (not the browser's 10-minute saved copy), so updates show at once.
+    const net = (r.mode === 'navigate' ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(r)).then(res => put(c, r, res)).catch(() => null);
     const hit = await c.match(r) || (r.mode === 'navigate' ? await c.match('./') || await c.match('index.html') : null);
     if (!hit) return (await net) || new Response('', { status: 504 });
     // The page itself: use the network if it answers within 2 seconds (so new versions show), else the saved copy.
