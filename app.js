@@ -301,26 +301,42 @@ function nextUpEvent(evs) {
   return (evs || []).filter(e => !e.off && (e.date > today || (e.date === today && (e.allDay || (e.end || e.start) > hm))))
     .sort((a, b) => (a.date + (a.start || '00:00')) < (b.date + (b.start || '00:00')) ? -1 : 1)[0] || null;
 }
+// How long until something happens, in plain words: "25 minutes", "4 hours 10 minutes".
+function nuSpan(mins) {
+  mins = Math.max(1, Math.round(mins));
+  if (mins < 60) return mins + (mins === 1 ? ' minute' : ' minutes');
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h + (h === 1 ? ' hour' : ' hours') + (m ? ' ' + m + (m === 1 ? ' minute' : ' minutes') : '');
+}
 function nextUpHTML(e) {
   if (!e) return '';
-  const now = new Date(), today = todayKey(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const live = e.date === today && !e.allDay && e.start <= hm;
-  const tom = dateKey(addDays(now, 1));
-  const when = live ? 'Happening now' : e.date === today ? 'Today' : e.date === tom ? 'Tomorrow' : fmtLong(e.date);
+  const now = new Date(), today = todayKey(), tom = dateKey(addDays(now, 1));
+  const [y, mo, d] = e.date.split('-').map(Number), at = t => { const [hh, mm] = (t || '00:00').split(':').map(Number); return new Date(y, mo - 1, d, hh, mm); };
+  const isToday = e.date === today, start = at(e.start), end = e.end ? at(e.end) : null;
+  const live = isToday && !e.allDay && start <= now;
+  const when = live ? 'Happening now' : isToday ? 'Today' : e.date === tom ? 'Tomorrow' : fmtLong(e.date);
+  // Live countdown, refreshed every 30 seconds while the app is open.
+  let count;
+  if (live) count = end && end > now ? 'Happening now · ends in ' + nuSpan((end - now) / 60000) : 'Happening now';
+  else if (e.allDay) { const days = Math.round((new Date(y, mo - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000); count = isToday ? 'All day today' : days === 1 ? 'Starts tomorrow' : 'Starts in ' + days + ' days'; }
+  else { const mins = (start - now) / 60000; count = mins < 1440 ? 'Starts in ' + nuSpan(mins) : 'Starts in ' + Math.round((new Date(y, mo - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) + ' days'; }
   const zoom = /^https:\/\/[^\s]*zoom\.us\//.test(e.link || '');
-  return `<div class="nextup" role="region" aria-label="Next church event">
-    <div class="nu-lab">${live ? '● ' : ''}Next up</div>
-    <div class="nu-main"><div class="nu-when">${esc(when)}${e.allDay ? '' : ' · ' + esc(fmtTime(e.start))}${!e.allDay && e.end ? ' to ' + esc(fmtTime(e.end)) : ''}</div>
+  return `<div class="nextup${isToday ? ' today' : ''}" role="region" aria-label="Next church event">
+    <div class="nu-labs">${isToday ? '<div class="nu-today">Today</div>' : ''}<div class="nu-lab">${live ? '● ' : ''}Next up</div></div>
+    <div class="nu-main"><div class="nu-count" aria-live="polite">${esc(count)}</div><div class="nu-when">${esc(when)}${e.allDay ? '' : ' · ' + esc(fmtTime(e.start))}${!e.allDay && e.end ? ' to ' + esc(fmtTime(e.end)) : ''}</div>
     <div class="nu-title">${esc(calTitle(e.title))}</div>${calPlace(e.place) ? `<div class="nu-place">📍 ${esc(calPlace(e.place))}</div>` : ''}</div>
     <div class="nu-act">${zoom ? `<a class="btn small alt" href="${esc(e.link)}" target="_blank" rel="noopener">Join</a>` : ''}<button class="btn small ghost nu-cal" type="button">Calendar</button></div></div>`;
 }
+let NEXTUP_TIMER = 0;
 async function nextUpMount(v) {
   const box = v.querySelector('#nextup'); if (!box || !calId()) return;
-  const paint = evs => { if (!box.isConnected) return; const h = nextUpHTML(nextUpEvent(evs)); if (box.__h === h) return; box.__h = h; box.innerHTML = h;
+  const paint = evs => { if (!box.isConnected) return; box.__evs = evs; const h = nextUpHTML(nextUpEvent(evs)); if (box.__h === h) return; box.__h = h; box.innerHTML = h;
     const b = box.querySelector('.nu-cal'); if (b) b.onclick = () => { tabOf.home = 'cal'; render(); };
     if (h) { if (!NEXTUP_GLOW_UNTIL) NEXTUP_GLOW_UNTIL = Date.now() + 4500; if (Date.now() < NEXTUP_GLOW_UNTIL) nextUpGlow(); } applyLang(); };
   box.__paint = paint;
   paint((CALLIVE && CALLIVE.events) || calFromSched(14));
+  clearInterval(NEXTUP_TIMER);
+  NEXTUP_TIMER = setInterval(() => { const bx = document.querySelector('#nextup'); if (bx && bx.__paint && bx.__evs) bx.__paint(bx.__evs); else if (!bx) clearInterval(NEXTUP_TIMER); }, 30000);
   if (!CALLIVE || Date.now() - CALLIVE.at >= 300000) { const live = await calLive(); if (live) paint(live); }
 }
 // Make the Next up card glow again, e.g. when the app comes back to the front on a phone.
