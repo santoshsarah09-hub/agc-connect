@@ -1207,7 +1207,7 @@ async function worshipCal(v, fromHome) {
     const title = (LANG === 'ne' && e.ne ? e.ne : (e.en || e.ne));
     return `<div class="card"><h2>${esc(title)}</h2><p><b>${esc(fmtLong(e.date))}</b> ${esc(fmtTime(e.time))}</p>${e.place ? `<p>📍 ${esc(e.place)}</p>` : ''}${e.notes ? `<p class="muted">${esc(e.notes)}</p>` : ''}
       ${linkBtn(e.link, 'Open link', 'ghost')}${calBtns({ title, date: e.date, time: e.time, minutes: e.minutes, place: e.place, details: e.notes || '' })}</div>`;
-  }).join('') : '<div class="card">No upcoming events yet.</div>');
+  }).join('') : '');
   calMount(v);
   if (!fromHome) markSeen();
 }
