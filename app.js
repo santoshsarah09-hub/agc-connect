@@ -1032,6 +1032,11 @@ function applyWeekly(f) {
 async function hubFeed(force) {
   if (!hubOn()) return null;
   if (!force && HUB.feed && Date.now() - HUB.at < 20000) return HUB.feed;
+  if (HUB.p) return HUB.p;   // one request at a time; others wait for it
+  HUB.p = hubFetch_().finally(() => { HUB.p = null; });
+  return HUB.p;
+}
+async function hubFetch_() {
   try {
     const r = await fetch(CFG.hubUrl + '?action=hub'), j = await r.json();
     if (!j || j.error || !Array.isArray(j.songs)) throw new Error('bad feed');
@@ -1136,7 +1141,8 @@ function schedHTML() {
 // The list comes from the hub (?action=calendar reads the Google Calendar). Until the hub has that, it is built from data/schedule.json.
 const CALV = { view: 7 };
 const calId = () => (CFG.churchCalendar === undefined ? 'agchurch4e@gmail.com' : CFG.churchCalendar || '').trim();
-let CALLIVE = null;
+const CALKEY = 'agc.cal.live';
+let CALLIVE = (() => { try { const j = JSON.parse(lsGet(CALKEY, 'null')); return j && Array.isArray(j.events) ? { at: 0, events: j.events } : null; } catch (e) { return null; } })();
 async function calLive() {
   if (CALLIVE && Date.now() - CALLIVE.at < 300000) return CALLIVE.events;
   if (!hubOn()) return null;
@@ -1144,7 +1150,7 @@ async function calLive() {
   try {
     const r = await fetch(CFG.hubUrl + '?action=calendar', { signal: ctl.signal }), j = await r.json();
     if (!j || !Array.isArray(j.events)) return null;
-    CALLIVE = { at: Date.now(), events: j.events }; return j.events;
+    CALLIVE = { at: Date.now(), events: j.events }; lsSet(CALKEY, JSON.stringify({ events: j.events })); return j.events;
   } catch (e) { return null; } finally { clearTimeout(to); }
 }
 function calFromSched(days) {
@@ -1195,10 +1201,9 @@ async function calMount(v) {
     const src = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(calId())}&ctz=America%2FChicago&mode=MONTH&showTitle=0&showPrint=0&showTz=0&showTabs=0&showCalendars=0&wkst=1`;
     body.innerHTML = `<iframe class="calframe" title="AGC church calendar, month view" src="${src}" loading="lazy"></iframe>`; return;
   }
-  const days = CALV.view, live = await calLive();
-  if (!body.isConnected) return;
-  body.innerHTML = calListHTML(live || calFromSched(days), days);
-  applyLang();
+  const days = CALV.view, show = evs => { if (!body.isConnected) return; const h = calListHTML(evs, days); if (body.__h !== h) { body.__h = h; body.innerHTML = h; applyLang(); } };
+  show((CALLIVE && CALLIVE.events) || calFromSched(days));   // saved copy at once
+  if (!CALLIVE || Date.now() - CALLIVE.at >= 300000) { const live = await calLive(); if (live && CALV.view === days) show(live); }
 }
 async function worshipCal(v, fromHome) {
   v.innerHTML = '<div class="card">Loading…</div>';
@@ -1519,14 +1524,21 @@ async function afterGate() {
 }
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 (async function init() {
-  CFG = Object.assign(CFG, (await getJson('data/config.json')) || {});
-  NE = ((await getJson('data/i18n.json')) || {}).ne || {}; S.lang = LANG; applyLang();
-  SHINE = (await getJson('data/shine.json')) || SHINE; PRAYER = (await getJson('data/prayer.json')) || PRAYER;
-  WORSHIP = Object.assign({ announcements: [], songs: [], events: [], board: [] }, (await getJson('data/worship.json')) || {});
-  SCHED = Object.assign({ weekly: [], cancelled: [] }, (await getJson('data/schedule.json')) || {});
-  ASK = (await getJson('data/ask.json')) || ASK;
-  HOME = (await getJson('data/home.json')) || HOME; VOTD = (await getJson('data/votd.json')) || VOTD; GAMES = (await getJson('data/games.json')) || GAMES;
-  if (hubOn()) { await Promise.race([hubFeed(), new Promise(r => setTimeout(r, 2500))]); }
+  // Load all the app's files at the same time (they used to load one after another).
+  const [cfg, i18n, shine, prayer, worship, sched, ask, home, votd, games] = await Promise.all(
+    ['config', 'i18n', 'shine', 'prayer', 'worship', 'schedule', 'ask', 'home', 'votd', 'games'].map(n => getJson('data/' + n + '.json')));
+  CFG = Object.assign(CFG, cfg || {});
+  NE = (i18n || {}).ne || {}; S.lang = LANG; applyLang();
+  SHINE = shine || SHINE; PRAYER = prayer || PRAYER;
+  WORSHIP = Object.assign({ announcements: [], songs: [], events: [], board: [] }, worship || {});
+  SCHED = Object.assign({ weekly: [], cancelled: [] }, sched || {});
+  ASK = ask || ASK; HOME = home || HOME; VOTD = votd || VOTD; GAMES = games || GAMES;
+  if (hubOn()) {
+    // Show the last saved copy at once and refresh it quietly. Only a first-time visitor waits (briefly) for the server.
+    let saved = null; try { saved = JSON.parse(lsGet(FEEDKEY, 'null')); } catch (e) {}
+    if (saved && Array.isArray(saved.songs)) { HUB.feed = saved; HUB.at = 0; applyWeekly(saved); hubFeed(true).then(() => { try { refreshBadge(); } catch (e) {} }); }
+    else await Promise.race([hubFeed(), new Promise(r => setTimeout(r, 1500))]);
+  }
   const hash = (CFG.passwordSha256 || '').toLowerCase();
   let ok = !hash;
   try { ok = ok || sessionStorage.getItem('agc.ok') === hash; } catch (e) {}
