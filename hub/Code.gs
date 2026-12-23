@@ -123,6 +123,8 @@ function doGet(e) {
 // The app's Calendar tab reads the public AGC Google Calendar through this. Private events are left out.
 // The first time after you deploy this, Google asks you to allow the hub to read your calendars.
 var CHURCH_CAL_ID = 'agchurch4e@gmail.com';
+// Run this once from the editor (pick allowCalendar, then Run) so Google asks you to let the hub read the church calendar.
+function allowCalendar() { var c = CalendarApp.getCalendarById(CHURCH_CAL_ID); Logger.log(c ? 'Church calendar found: ' + c.getName() : 'Church calendar not found'); }
 function churchCalendar_() {
   var cache = CacheService.getScriptCache(), hit = cache.get('churchcal');
   if (hit) return JSON.parse(hit);
