@@ -113,8 +113,35 @@ function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
     if (p.action === 'hub') return json_(getFeed_());
+    if (p.action === 'calendar') return json_(churchCalendar_());
     return json_({ ok: true, app: 'AGC Connect Hub' });
   } catch (err) { return json_({ error: String(err.message || err) }); }
+}
+
+/* ------------------------------------------------ church calendar (read only) */
+
+// The app's Calendar tab reads the public AGC Google Calendar through this. Private events are left out.
+// The first time after you deploy this, Google asks you to allow the hub to read your calendars.
+var CHURCH_CAL_ID = 'agchurch4e@gmail.com';
+function churchCalendar_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('churchcal');
+  if (hit) return JSON.parse(hit);
+  var cal = CalendarApp.getCalendarById(CHURCH_CAL_ID);
+  if (!cal) return { ok: false, error: 'Church calendar not found' };
+  var tz = 'America/Chicago', now = new Date(), from = new Date(now.getTime() - 864e5), to = new Date(now.getTime() + 120 * 864e5);
+  var events = cal.getEvents(from, to).filter(function (ev) {
+    var vis = ev.getVisibility();
+    return vis !== CalendarApp.Visibility.PRIVATE && vis !== CalendarApp.Visibility.CONFIDENTIAL;
+  }).map(function (ev) {
+    var all = ev.isAllDayEvent(), s = ev.getStartTime(), e = ev.getEndTime(), title = String(ev.getTitle() || '').trim();
+    var notes = String(ev.getDescription() || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim();
+    var m = notes.match(/https:\/\/[^\s"<>]*zoom\.us\/[^\s"<>]+/) || notes.match(/https:\/\/[^\s"<>]+/);
+    return { date: Utilities.formatDate(s, tz, 'yyyy-MM-dd'), start: all ? '' : Utilities.formatDate(s, tz, 'HH:mm'), end: all ? '' : Utilities.formatDate(e, tz, 'HH:mm'),
+      allDay: all, title: title, place: String(ev.getLocation() || ''), notes: notes.slice(0, 300), link: m ? m[0] : '', off: /^(no|cancel+ed)\b/i.test(title) };
+  });
+  var out = { ok: true, events: events, updated: new Date().toISOString() };
+  try { cache.put('churchcal', JSON.stringify(out), 900); } catch (x) { /* too big to cache */ }
+  return out;
 }
 
 function doPost(e) {

@@ -38,7 +38,7 @@ Without the Hub, Worship shows only what is in `data/worship.json`, and Leaders 
 Word Order, Which Verse Is It, Missing Word, Who Am I, Books in Order, Old or New Testament, Memory Match.
 
 ## Weekly updates (pastor edits these files in the repo)
-- Worship > Calendar also shows the live church Google Calendar (`churchCalendar` in `data/config.json`, now agchurch4e@gmail.com) with Subscribe buttons. Add events there and they show in the app by themselves. The calendar must stay public.
+- Home > Calendar and Worship > Calendar show the church calendar in the app's own style (This week, This month, Month view) with Subscribe buttons. The list comes live from the AGC Google Calendar through the hub (`?action=calendar`, see hub/SETUP.md); until the hub is redeployed it is built from `data/schedule.json`. The calendar is `churchCalendar` in `data/config.json` and must stay public.
 - `data/schedule.json`: the weekly church schedule (Sunday service, Wednesday Bible Study on Zoom, Friday prayer, Saturday Youth and Mothers Fellowship) and the dates a meeting is off. It shows on Worship > Calendar. Keep it in step with the church Google Calendar.
 - `data/shine.json`: weekly verse, lesson, announcements, game verses, optional `verseText`
 - `data/prayer.json`: monthly prayer requests, English in `en`, Nepali in `ne`

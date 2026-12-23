@@ -1133,25 +1133,80 @@ function schedHTML() {
     + (off.length ? `<div class="card"><h2>No meeting on these days</h2>${off.map(c => `<p><b>${esc(fmtLong(c.date))}</b>: no ${esc((c.ids || []).map(name).join(' or '))}${c.en ? ` <span class="muted">(${esc(c.en)})</span>` : ''}</p>`).join('')}</div>` : '');
 }
 // Live church calendar (the AGC Google Calendar, public). Set "churchCalendar" in data/config.json to change it.
+// The list comes from the hub (?action=calendar reads the Google Calendar). Until the hub has that, it is built from data/schedule.json.
+const CALV = { view: 7 };
+const calId = () => (CFG.churchCalendar === undefined ? 'agchurch4e@gmail.com' : CFG.churchCalendar || '').trim();
+let CALLIVE = null;
+async function calLive() {
+  if (CALLIVE && Date.now() - CALLIVE.at < 300000) return CALLIVE.events;
+  if (!hubOn()) return null;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(CFG.hubUrl + '?action=calendar', { signal: ctl.signal }), j = await r.json();
+    if (!j || !Array.isArray(j.events)) return null;
+    CALLIVE = { at: Date.now(), events: j.events }; return j.events;
+  } catch (e) { return null; } finally { clearTimeout(to); }
+}
+function calFromSched(days) {
+  const wk = SCHED.weekly || [], out = [], start = new Date();
+  for (let i = 0; i < days; i++) {
+    const x = addDays(start, i), k = dateKey(x);
+    wk.filter(w => w.day === x.getDay()).forEach(w => {
+      const off = offOn(w.id, k), [h, m] = String(w.time || '00:00').split(':').map(Number), endM = h * 60 + m + (w.minutes || 60);
+      out.push({ date: k, start: w.time || '', end: String(Math.floor(endM / 60) % 24).padStart(2, '0') + ':' + String(endM % 60).padStart(2, '0'),
+        title: schedName(w), place: off ? '' : (w.place || ''), notes: off ? (off.en || '') : (w.notes || ''), link: off ? '' : (w.link || ''), off: !!off });
+    });
+  }
+  return out.sort((a, b) => (a.date + a.start) < (b.date + b.start) ? -1 : 1);
+}
+const calPlace = p => String(p || '').replace(/,\s*USA$/i, '').replace(/^Via Zoom$/i, 'Zoom');
+const calTitle = t => { t = String(t || '').trim(); return t === t.toUpperCase() && /[A-Z]/.test(t) ? t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : t; };
+function calListHTML(evs, days) {
+  const today = todayKey(), last = dateKey(addDays(new Date(), days - 1)), loc = LANG === 'ne' ? 'ne-NP' : 'en-US';
+  const list = evs.filter(e => e.date >= today && e.date <= last);
+  if (!list.length) return '<p class="muted">No church activities in these days.</p>';
+  const by = {}; list.forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  return Object.keys(by).sort().map(k => { const d = parseKey(k);
+    return `<div class="cal-day${k === today ? ' today' : ''}"><div class="cal-badge" aria-hidden="true"><span class="dw">${esc(d.toLocaleDateString(loc, { weekday: 'short' }))}</span><span class="dn">${esc(d.toLocaleDateString(loc, { day: 'numeric' }))}</span><span class="mo">${esc(d.toLocaleDateString(loc, { month: 'short' }))}</span></div>
+      <div class="cal-evs"><div class="sr">${esc(fmtLong(k))}${k === today ? ' (today)' : ''}</div>${by[k].map(e => `<div class="cal-ev${e.off ? ' off' : ''}">
+        <div class="cal-time">${e.allDay ? 'All day' : esc(fmtTime(e.start))}${!e.allDay && e.end ? `<span>${esc(fmtTime(e.end))}</span>` : ''}</div>
+        <div class="cal-info"><b>${esc(calTitle(e.off ? String(e.title).replace(/^(no|cancel+ed)\s+/i, '').replace(/\s+at the building.*$/i, '') : e.title))}</b>${e.off ? '<span class="cal-offtag">No meeting</span>' : ''}${calPlace(e.place) ? `<div class="muted">📍 ${esc(calPlace(e.place))}</div>` : ''}${e.off && e.notes ? `<div class="muted">${esc(e.notes)}</div>` : ''}</div>
+        ${!e.off && /^https:\/\/[^\s]*zoom\.us\//.test(e.link || '') ? `<a class="btn small alt" href="${esc(e.link)}" target="_blank" rel="noopener">Join</a>` : ''}</div>`).join('')}</div></div>`; }).join('');
+}
 function liveCalHTML() {
-  const id = (CFG.churchCalendar === undefined ? 'agchurch4e@gmail.com' : CFG.churchCalendar || '').trim();
-  if (!id) return '';
+  const id = calId(); if (!id) return '';
   const e = encodeURIComponent(id);
-  const embed = `https://calendar.google.com/calendar/embed?src=${e}&ctz=America%2FChicago&mode=AGENDA&showTitle=0&showPrint=0&showTz=0`;
   const gAdd = `https://calendar.google.com/calendar/u/0?cid=${btoa(id).replace(/=+$/, '')}`;
   const ics = `webcal://calendar.google.com/calendar/ical/${e}/public/basic.ics`;
-  return `<div class="card gold"><h2>Church calendar</h2><p class="muted">Every church activity, kept up to date by our leaders. Subscribe once and new events show up on your phone by themselves.</p>
-    <iframe class="calframe" title="AGC church calendar" src="${embed}" loading="lazy"></iframe>
-    <a class="btn" href="${gAdd}" target="_blank" rel="noopener">Subscribe (Google Calendar)</a> <a class="btn ghost" href="${ics}">Subscribe (iPhone or Outlook)</a></div>`;
+  const chip = (v, lab) => `<button class="cal-chip${CALV.view === v ? ' on' : ''}" data-calv="${v}" aria-pressed="${CALV.view === v}">${lab}</button>`;
+  return `<div class="card gold calcard"><h2>Church calendar</h2>
+    <div class="cal-chips" role="group" aria-label="Choose what to show">${chip(7, 'This week')}${chip(31, 'This month')}${chip('m', 'Month view')}</div>
+    <div id="calbody" aria-live="polite"><p class="muted">Loading…</p></div>
+    <div class="cal-sub"><p class="muted">Subscribe once and new church events show up on your phone by themselves.</p>
+    <a class="btn" href="${gAdd}" target="_blank" rel="noopener">Subscribe (Google Calendar)</a> <a class="btn ghost" href="${ics}">Subscribe (iPhone or Outlook)</a></div></div>`;
+}
+async function calMount(v) {
+  const body = v.querySelector('#calbody'); if (!body) return;
+  v.querySelectorAll('[data-calv]').forEach(b => b.onclick = () => { const x = b.dataset.calv; CALV.view = x === 'm' ? 'm' : Number(x);
+    v.querySelectorAll('[data-calv]').forEach(c => { const on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); calMount(v); });
+  if (CALV.view === 'm') {
+    const src = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(calId())}&ctz=America%2FChicago&mode=MONTH&showTitle=0&showPrint=0&showTz=0&showTabs=0&showCalendars=0&wkst=1`;
+    body.innerHTML = `<iframe class="calframe" title="AGC church calendar, month view" src="${src}" loading="lazy"></iframe>`; return;
+  }
+  const days = CALV.view, live = await calLive();
+  if (!body.isConnected) return;
+  body.innerHTML = calListHTML(live || calFromSched(days), days);
+  applyLang();
 }
 async function worshipCal(v, fromHome) {
   v.innerHTML = '<div class="card">Loading…</div>';
   const d = await wData(), list = d.events || [];
-  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + liveCalHTML() + schedHTML() + (list.length ? list.map(e => {
+  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + liveCalHTML() + (list.length ? list.map(e => {
     const title = (LANG === 'ne' && e.ne ? e.ne : (e.en || e.ne));
     return `<div class="card"><h2>${esc(title)}</h2><p><b>${esc(fmtLong(e.date))}</b> ${esc(fmtTime(e.time))}</p>${e.place ? `<p>📍 ${esc(e.place)}</p>` : ''}${e.notes ? `<p class="muted">${esc(e.notes)}</p>` : ''}
       ${linkBtn(e.link, 'Open link', 'ghost')}${calBtns({ title, date: e.date, time: e.time, minutes: e.minutes, place: e.place, details: e.notes || '' })}</div>`;
   }).join('') : '<div class="card">No upcoming events yet.</div>');
+  calMount(v);
   if (!fromHome) markSeen();
 }
 async function worshipFellow(v) {
