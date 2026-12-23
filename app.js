@@ -295,7 +295,7 @@ async function weeklyScripture() {
 }
 // "Next up" card at the top of Home: the next church event, with a short glow when the app opens.
 // Uses the saved calendar copy at once (or the weekly schedule), then the live church calendar.
-let NEXTUP_GLOWN = false;
+let NEXTUP_GLOW_UNTIL = 0; // the card glows for about 4.5 seconds after the app opens or comes back
 function nextUpEvent(evs) {
   const now = new Date(), today = todayKey(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   return (evs || []).filter(e => !e.off && (e.date > today || (e.date === today && (e.allDay || (e.end || e.start) > hm))))
@@ -308,7 +308,7 @@ function nextUpHTML(e) {
   const tom = dateKey(addDays(now, 1));
   const when = live ? 'Happening now' : e.date === today ? 'Today' : e.date === tom ? 'Tomorrow' : fmtLong(e.date);
   const zoom = /^https:\/\/[^\s]*zoom\.us\//.test(e.link || '');
-  return `<div class="nextup${NEXTUP_GLOWN ? '' : ' glow'}" role="region" aria-label="Next church event">
+  return `<div class="nextup" role="region" aria-label="Next church event">
     <div class="nu-lab">${live ? '● ' : ''}Next up</div>
     <div class="nu-main"><div class="nu-when">${esc(when)}${e.allDay ? '' : ' · ' + esc(fmtTime(e.start))}${!e.allDay && e.end ? ' to ' + esc(fmtTime(e.end)) : ''}</div>
     <div class="nu-title">${esc(calTitle(e.title))}</div>${calPlace(e.place) ? `<div class="nu-place">📍 ${esc(calPlace(e.place))}</div>` : ''}</div>
@@ -318,7 +318,7 @@ async function nextUpMount(v) {
   const box = v.querySelector('#nextup'); if (!box || !calId()) return;
   const paint = evs => { if (!box.isConnected) return; const h = nextUpHTML(nextUpEvent(evs)); if (box.__h === h) return; box.__h = h; box.innerHTML = h;
     const b = box.querySelector('.nu-cal'); if (b) b.onclick = () => { tabOf.home = 'cal'; render(); };
-    if (h && !NEXTUP_GLOWN) setTimeout(() => { NEXTUP_GLOWN = true; }, 100); applyLang(); };
+    if (h) { if (!NEXTUP_GLOW_UNTIL) NEXTUP_GLOW_UNTIL = Date.now() + 4500; if (Date.now() < NEXTUP_GLOW_UNTIL) nextUpGlow(); } applyLang(); };
   box.__paint = paint;
   paint((CALLIVE && CALLIVE.events) || calFromSched(14));
   if (!CALLIVE || Date.now() - CALLIVE.at >= 300000) { const live = await calLive(); if (live) paint(live); }
@@ -326,7 +326,8 @@ async function nextUpMount(v) {
 // Make the Next up card glow again, e.g. when the app comes back to the front on a phone.
 function nextUpGlow() {
   const c = document.querySelector('#nextup .nextup'); if (!c) return;
-  c.classList.remove('glow'); void c.offsetWidth; c.classList.add('glow');
+  if (c.classList.contains('glow')) return; c.classList.add('glow');
+  clearTimeout(nextUpGlow.t); nextUpGlow.t = setTimeout(() => { const d = document.querySelector('#nextup .nextup'); if (d) d.classList.remove('glow'); }, Math.max(500, NEXTUP_GLOW_UNTIL - Date.now()));
 }
 // A phone often reopens the app from memory instead of loading it again. When that happens:
 // get a newer version if there is one, refresh the Next up card, and make it glow.
@@ -340,7 +341,7 @@ document.addEventListener('visibilitychange', async () => {
   } catch (e) {}
   const box = document.querySelector('#nextup');
   if (box && box.__paint) { const live = await calLive(); if (live) box.__paint(live); }
-  nextUpGlow();
+  NEXTUP_GLOW_UNTIL = Date.now() + 4500; nextUpGlow();
 });
 async function homeToday(v) {
   v.innerHTML = `<div id="nextup"></div><button type="button" class="askhero" id="askhero"><span class="askhero-i">💬</span><span><b>Ask Pastor Santosh</b><small>A question, a Bible verse, or a word. Type or speak.</small></span></button>${showcaseHTML()}${tilesHTML()}
