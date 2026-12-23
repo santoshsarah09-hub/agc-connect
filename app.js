@@ -1157,7 +1157,9 @@ function calFromSched(days) {
         title: schedName(w), place: off ? '' : (w.place || ''), notes: off ? (off.en || '') : (w.notes || ''), link: off ? '' : (w.link || ''), off: !!off });
     });
   }
-  return out.sort((a, b) => (a.date + a.start) < (b.date + b.start) ? -1 : 1);
+  (SCHED.monthly || []).forEach(w => { for (let i = 0; i < days; i++) { const x = addDays(start, i);
+    if (x.getDay() === w.day && Math.ceil(x.getDate() / 7) === (w.nth || 1)) out.push({ date: dateKey(x), start: '', end: '', allDay: !!w.allDay, title: schedName(w), place: w.place || '', notes: w.notes || '', link: '', off: false }); } });
+  return out.sort((a, b) => (a.date + (a.start || '00:00')) < (b.date + (b.start || '00:00')) ? -1 : 1);
 }
 const calPlace = p => String(p || '').replace(/,\s*USA$/i, '').replace(/^Via Zoom$/i, 'Zoom');
 const calTitle = t => { t = String(t || '').trim(); return t === t.toUpperCase() && /[A-Z]/.test(t) ? t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : t; };
