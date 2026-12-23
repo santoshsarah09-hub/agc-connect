@@ -216,4 +216,4 @@ details.card[open]>summary::after{content:"▴"}
 .nextup .btn.ghost{color:#fff;border-color:#fff}
 .nextup.glow{animation:nuglow 1.1s ease-in-out infinite}
 @keyframes nuglow{0%,100%{box-shadow:0 8px 22px rgba(0,31,63,.25);transform:scale(1)}50%{box-shadow:0 0 0 4px var(--gold),0 0 28px rgba(255,193,7,.85);transform:scale(1.015)}}
-@media (prefers-reduced-motion:reduce){.nextup.glow{animation:none}}
+@media (prefers-reduced-motion:reduce){.nextup.glow{animation:none;box-shadow:0 0 0 4px var(--gold),0 0 24px rgba(255,193,7,.7)}}
