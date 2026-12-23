@@ -183,3 +183,5 @@ details.card[open]>summary::after{content:"▴"}
 .askbox.sz1 .card h2{font-size:23px}.askbox.sz2 .card h2{font-size:26px}
 .askrow #askq{min-width:0}.askrow .btn{padding-left:12px;padding-right:12px}.asktoolbar{flex-wrap:nowrap;gap:6px}.asktoolbar .btn{padding:8px 9px;font-size:14px;white-space:nowrap}
 #askq::placeholder{font-size:15px}
+
+.calframe{display:block;width:100%;height:520px;border:0;border-radius:12px;margin:8px 0 12px;background:#fff}

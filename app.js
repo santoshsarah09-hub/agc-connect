@@ -1132,10 +1132,22 @@ function schedHTML() {
     return `<div class="slot"><div class="t"><b>${esc(schedName(w))}</b><div class="muted">${esc(DAYS[w.day] || '')} ${esc(fmtTime(w.time))}${w.place ? ' · ' + esc(w.place) : ''}</div>${w.notes ? `<div class="muted">${esc(w.notes)}</div>` : ''}${nk ? `<div class="muted">Next: ${esc(fmtLong(nk))}</div>` : ''}</div>${linkBtn(w.link, 'Join', 'ghost')}${nk ? calBtns({ title: schedName(w), date: nk, time: w.time, minutes: w.minutes, place: w.place, details: [w.notes, w.link].filter(Boolean).join('\n') }) : ''}</div>`; }).join('')}</div>`
     + (off.length ? `<div class="card"><h2>No meeting on these days</h2>${off.map(c => `<p><b>${esc(fmtLong(c.date))}</b>: no ${esc((c.ids || []).map(name).join(' or '))}${c.en ? ` <span class="muted">(${esc(c.en)})</span>` : ''}</p>`).join('')}</div>` : '');
 }
+// Live church calendar (the AGC Google Calendar, public). Set "churchCalendar" in data/config.json to change it.
+function liveCalHTML() {
+  const id = (CFG.churchCalendar === undefined ? 'agchurch4e@gmail.com' : CFG.churchCalendar || '').trim();
+  if (!id) return '';
+  const e = encodeURIComponent(id);
+  const embed = `https://calendar.google.com/calendar/embed?src=${e}&ctz=America%2FChicago&mode=AGENDA&showTitle=0&showPrint=0&showTz=0`;
+  const gAdd = `https://calendar.google.com/calendar/u/0?cid=${btoa(id).replace(/=+$/, '')}`;
+  const ics = `webcal://calendar.google.com/calendar/ical/${e}/public/basic.ics`;
+  return `<div class="card gold"><h2>Church calendar</h2><p class="muted">Every church activity, kept up to date by our leaders. Subscribe once and new events show up on your phone by themselves.</p>
+    <iframe class="calframe" title="AGC church calendar" src="${embed}" loading="lazy"></iframe>
+    <a class="btn" href="${gAdd}" target="_blank" rel="noopener">Subscribe (Google Calendar)</a> <a class="btn ghost" href="${ics}">Subscribe (iPhone or Outlook)</a></div>`;
+}
 async function worshipCal(v) {
   v.innerHTML = '<div class="card">Loading…</div>';
   const d = await wData(), list = d.events || [];
-  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + schedHTML() + (list.length ? list.map(e => {
+  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + liveCalHTML() + schedHTML() + (list.length ? list.map(e => {
     const title = (LANG === 'ne' && e.ne ? e.ne : (e.en || e.ne));
     return `<div class="card"><h2>${esc(title)}</h2><p><b>${esc(fmtLong(e.date))}</b> ${esc(fmtTime(e.time))}</p>${e.place ? `<p>📍 ${esc(e.place)}</p>` : ''}${e.notes ? `<p class="muted">${esc(e.notes)}</p>` : ''}
       ${linkBtn(e.link, 'Open link', 'ghost')}${calBtns({ title, date: e.date, time: e.time, minutes: e.minutes, place: e.place, details: e.notes || '' })}</div>`;
