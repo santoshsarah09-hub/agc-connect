@@ -293,13 +293,42 @@ async function weeklyScripture() {
   if (!list.length) { const j = await getJson('data/preaching.json'); list = (j && j.weeks) || []; }
   return list.find(x => x.date === sun) || null;
 }
+// "Next up" card at the top of Home: the next church event, with a short glow when the app opens.
+// Uses the saved calendar copy at once (or the weekly schedule), then the live church calendar.
+let NEXTUP_GLOWN = false;
+function nextUpEvent(evs) {
+  const now = new Date(), today = todayKey(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  return (evs || []).filter(e => !e.off && (e.date > today || (e.date === today && (e.allDay || (e.end || e.start) > hm))))
+    .sort((a, b) => (a.date + (a.start || '00:00')) < (b.date + (b.start || '00:00')) ? -1 : 1)[0] || null;
+}
+function nextUpHTML(e) {
+  if (!e) return '';
+  const now = new Date(), today = todayKey(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const live = e.date === today && !e.allDay && e.start <= hm;
+  const tom = dateKey(addDays(now, 1));
+  const when = live ? 'Happening now' : e.date === today ? 'Today' : e.date === tom ? 'Tomorrow' : fmtLong(e.date);
+  const zoom = /^https:\/\/[^\s]*zoom\.us\//.test(e.link || '');
+  return `<div class="nextup${NEXTUP_GLOWN ? '' : ' glow'}" role="region" aria-label="Next church event">
+    <div class="nu-lab">${live ? '● ' : ''}Next up</div>
+    <div class="nu-main"><div class="nu-when">${esc(when)}${e.allDay ? '' : ' · ' + esc(fmtTime(e.start))}${!e.allDay && e.end ? ' to ' + esc(fmtTime(e.end)) : ''}</div>
+    <div class="nu-title">${esc(calTitle(e.title))}</div>${calPlace(e.place) ? `<div class="nu-place">📍 ${esc(calPlace(e.place))}</div>` : ''}</div>
+    <div class="nu-act">${zoom ? `<a class="btn small alt" href="${esc(e.link)}" target="_blank" rel="noopener">Join</a>` : ''}<button class="btn small ghost nu-cal" type="button">Calendar</button></div></div>`;
+}
+async function nextUpMount(v) {
+  const box = v.querySelector('#nextup'); if (!box || !calId()) return;
+  const paint = evs => { if (!box.isConnected) return; const h = nextUpHTML(nextUpEvent(evs)); if (box.__h === h) return; box.__h = h; box.innerHTML = h;
+    const b = box.querySelector('.nu-cal'); if (b) b.onclick = () => { tabOf.home = 'cal'; render(); };
+    if (h && !NEXTUP_GLOWN) setTimeout(() => { NEXTUP_GLOWN = true; }, 100); applyLang(); };
+  paint((CALLIVE && CALLIVE.events) || calFromSched(14));
+  if (!CALLIVE || Date.now() - CALLIVE.at >= 300000) { const live = await calLive(); if (live) paint(live); }
+}
 async function homeToday(v) {
-  v.innerHTML = `<button type="button" class="askhero" id="askhero"><span class="askhero-i">💬</span><span><b>Ask Pastor Santosh</b><small>A question, a Bible verse, or a word. Type or speak.</small></span></button>${showcaseHTML()}${tilesHTML()}
+  v.innerHTML = `<div id="nextup"></div><button type="button" class="askhero" id="askhero"><span class="askhero-i">💬</span><span><b>Ask Pastor Santosh</b><small>A question, a Bible verse, or a word. Type or speak.</small></span></button>${showcaseHTML()}${tilesHTML()}
     <div class="card votd"><div class="muted" id="vhead">Verse of the Day</div><div class="ref" id="vref" style="font-size:22px">Loading…</div><div id="vtitle"></div>
       <div class="votd-lang">English</div><div id="ven"></div>
       <div class="votd-lang">नेपाली</div><div id="vne"></div>
       <p class="muted" id="vsrc"></p></div>`;
-  wireShowcase(v); fillNews(); $('#askhero').onclick = askOpen;
+  wireShowcase(v); fillNews(); nextUpMount(v); $('#askhero').onclick = askOpen;
   const wk = await weeklyScripture(), ref = wk ? wk.ref : await votdRef();
   if (!ref) { $('#vref').textContent = '—'; return; }
   if (wk) { $('#vhead').textContent = "This Sunday's Scripture"; $('#vtitle').innerHTML = `<p><b>${esc(wk.title)}</b>${wk.theme ? ` <span class="muted">· ${esc(wk.theme)}</span>` : ''}</p>`; applyLang(); }

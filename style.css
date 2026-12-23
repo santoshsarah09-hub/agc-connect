@@ -205,3 +205,15 @@ details.card[open]>summary::after{content:"▴"}
 .cal-offtag{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;margin-top:4px}
 .cal-sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:380px){.cal-badge{flex-basis:50px}.cal-time{flex-basis:72px;font-size:14px}}
+.nextup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#001f3f,#0a3a6e);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;border-bottom:5px solid var(--gold);box-shadow:0 8px 22px rgba(0,31,63,.25)}
+.nextup .nu-lab{flex:0 0 auto;background:var(--gold);color:#2a1d05;border-radius:99px;padding:4px 12px;font-weight:900;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+.nextup .nu-main{flex:1 1 180px;min-width:0}
+.nextup .nu-when{color:var(--gold);font-weight:800;font-size:15px}
+.nextup .nu-title{font-size:19px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.nextup .nu-place{color:#b8c9d9;font-size:14px;margin-top:2px}
+.nextup .nu-act{display:flex;gap:6px;flex:0 0 auto}
+.nextup .nu-act .btn{margin:0}
+.nextup .btn.ghost{color:#fff;border-color:#fff}
+.nextup.glow{animation:nuglow 1.2s ease-in-out 3}
+@keyframes nuglow{0%,100%{box-shadow:0 8px 22px rgba(0,31,63,.25);transform:scale(1)}50%{box-shadow:0 0 0 4px var(--gold),0 0 28px rgba(255,193,7,.85);transform:scale(1.015)}}
+@media (prefers-reduced-motion:reduce){.nextup.glow{animation:none}}
