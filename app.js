@@ -109,7 +109,7 @@ const getJson = u => fetch(u, { cache: 'no-cache' }).then(r => r.json()).catch((
 
 /* ---------- sections ---------- */
 const SECTIONS = {
-  home:   { label: 'Home',        icon: '🏠', tabs: [['today', 'Today'], ['mv', 'Mission & Vision'], ['e4', '4E']] },
+  home:   { label: 'Home',        icon: '🏠', tabs: [['today', 'Today'], ['mv', 'Mission & Vision'], ['e4', '4E'], ['cal', 'Calendar']] },
   prayer: { label: 'Prayer',      icon: '🙏', tabs: [['chain', 'Prayer Chain']] },
   worship: { label: 'Worship',    icon: '🎵', tabs: [['songs', 'Songs'], ['news', 'Announcements'], ['cal', 'Calendar'], ['fellow', 'Fellowship']] },
   kids:   { label: 'Kids Shine',  icon: '🧒', tabs: [['verse', 'Memory Verse'], ['games', 'Games'], ['fun', 'Fun Zone'], ['lesson', 'Lesson'], ['hw', 'Assignments'], ['chat', 'Chat'], ['news', 'Announcements'], ['me', 'My Kids'], ['teach', 'Teacher']] },
@@ -1144,7 +1144,7 @@ function liveCalHTML() {
     <iframe class="calframe" title="AGC church calendar" src="${embed}" loading="lazy"></iframe>
     <a class="btn" href="${gAdd}" target="_blank" rel="noopener">Subscribe (Google Calendar)</a> <a class="btn ghost" href="${ics}">Subscribe (iPhone or Outlook)</a></div>`;
 }
-async function worshipCal(v) {
+async function worshipCal(v, fromHome) {
   v.innerHTML = '<div class="card">Loading…</div>';
   const d = await wData(), list = d.events || [];
   v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + liveCalHTML() + schedHTML() + (list.length ? list.map(e => {
@@ -1152,7 +1152,7 @@ async function worshipCal(v) {
     return `<div class="card"><h2>${esc(title)}</h2><p><b>${esc(fmtLong(e.date))}</b> ${esc(fmtTime(e.time))}</p>${e.place ? `<p>📍 ${esc(e.place)}</p>` : ''}${e.notes ? `<p class="muted">${esc(e.notes)}</p>` : ''}
       ${linkBtn(e.link, 'Open link', 'ghost')}${calBtns({ title, date: e.date, time: e.time, minutes: e.minutes, place: e.place, details: e.notes || '' })}</div>`;
   }).join('') : '<div class="card">No upcoming events yet.</div>');
-  markSeen();
+  if (!fromHome) markSeen();
 }
 async function worshipFellow(v) {
   v.innerHTML = '<div class="card">Loading…</div>';
@@ -1384,7 +1384,7 @@ function foldCards() {
 }
 { let ft = 0; new MutationObserver(() => { clearTimeout(ft); ft = setTimeout(foldCards, 30); }).observe(document.getElementById('view'), { childList: true }); }
 const VIEWS = {
-  'home.today': homeToday, 'home.mv': homeMV, 'home.e4': homeE4,
+  'home.today': homeToday, 'home.mv': homeMV, 'home.e4': homeE4, 'home.cal': v => worshipCal(v, true),
   'prayer.chain': prayerEmbed, 'worship.songs': worshipSongs, 'worship.news': worshipNews, 'worship.cal': worshipCal, 'worship.fellow': worshipFellow,
   'leaders.post': leadersPost, 'leaders.growth': leadersGrowth, 'leaders.res': leadersRes, 'leaders.lboard': leadersBoard, 'leaders.team': leadersTeam, 'leaders.fam': leadersFam,
   'kids.verse': v => memorize(v, 'kids'), 'kids.games': kidsGames, 'kids.fun': v => funView(v, 'kids'), 'youth.fun': v => funView(v, 'youth'), 'youth.games': youthGames, 'kids.lesson': shineText('kids', 'lesson', DEFAULT_LESSON.kids), 'kids.hw': v => assignView(v, 'kids'), 'kids.teach': v => teacherView(v, 'kids'),
