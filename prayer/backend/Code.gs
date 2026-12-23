@@ -11,8 +11,8 @@
 
 var CONFIG = {
   TZ: 'America/Chicago',        // one time zone for everyone
-  START_HOUR: 0,                // first hour of each day (0 = 12 AM)
-  END_HOUR: 24,                 // end of the last hour (24 = through midnight)
+  START_HOUR: 5,                // first hour of each day (5 = 5 AM)
+  END_HOUR: 17,                 // end of the last hour (17 = 5 PM, so the last slot is 4-5 PM)
   CHAIN_WEEKDAY: 6,             // the prayer chain runs on this weekday: 0 = Sunday ... 6 = Saturday (null = every day of the month)
   CHAIN_WEEK: 1,                // ... in this week of the month: 1 = first, 2 = second, ...
   MAX_PER_DEVICE: 50,           // most hours one phone can hold in a month

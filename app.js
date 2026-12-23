@@ -366,7 +366,7 @@ const previewNote = () => '<div class="preview">Preview: sign-ups are saved on t
 
 window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.agc !== 'pfull') return; const f = $('#pframe'); if (f) f.classList.toggle('pfull', !!e.data.on); });
 function prayerEmbed(v) {
-  v.innerHTML = '<iframe class="pframe" id="pframe" title="Prayer Chain" src="prayer/index.html?embed=1" loading="eager" allow="fullscreen" allowfullscreen></iframe>';
+  v.innerHTML = '<iframe class="pframe" id="pframe" title="Prayer Chain" src="prayer/index.html?embed=1&v=202612231825" loading="eager" allow="fullscreen" allowfullscreen></iframe>';
   const f = $('#pframe'), fit = () => { if (!f.isConnected) return window.removeEventListener('resize', fit); f.style.height = Math.max(320, window.innerHeight - f.getBoundingClientRect().top - $('#tabs').offsetHeight) + 'px'; };
   fit(); window.addEventListener('resize', fit); setTimeout(fit, 300);
 }
@@ -1158,7 +1158,7 @@ function calFromSched(days) {
     });
   }
   (SCHED.monthly || []).forEach(w => { for (let i = 0; i < days; i++) { const x = addDays(start, i);
-    if (x.getDay() === w.day && Math.ceil(x.getDate() / 7) === (w.nth || 1)) out.push({ date: dateKey(x), start: '', end: '', allDay: !!w.allDay, title: schedName(w), place: w.place || '', notes: w.notes || '', link: '', off: false }); } });
+    if (x.getDay() === w.day && Math.ceil(x.getDate() / 7) === (w.nth || 1)) out.push({ date: dateKey(x), start: w.time || '', end: w.time ? (() => { const [h, m] = w.time.split(':').map(Number), t = h * 60 + m + (w.minutes || 60); return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })() : '', allDay: !w.time, title: schedName(w), place: w.place || '', notes: w.notes || '', link: '', off: false }); } });
   return out.sort((a, b) => (a.date + (a.start || '00:00')) < (b.date + (b.start || '00:00')) ? -1 : 1);
 }
 const calPlace = p => String(p || '').replace(/,\s*USA$/i, '').replace(/^Via Zoom$/i, 'Zoom');

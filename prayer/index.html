@@ -303,7 +303,7 @@ const I = {
   refresh:    ['Refresh', 'रिफ्रेस गर्नुहोस्'],
   lastUpd:    ['Updated', 'अपडेट'],
   chainDay:   ['Prayer chain day', 'प्रार्थना शृङ्खलाको दिन'],
-  chainRule:  ['The first Saturday of every month · all 24 hours', 'हरेक महिनाको पहिलो शनिबार · सबै २४ घण्टा'],
+  chainRule:  ['The first Saturday of every month · 5 AM to 5 PM (12 hours)', 'हरेक महिनाको पहिलो शनिबार · बिहान ५ बजेदेखि साँझ ५ बजेसम्म (१२ घण्टा)'],
   chainDone:  ['This month’s prayer chain is finished. See the next month above.', 'यस महिनाको प्रार्थना शृङ्खला सकिएको छ। माथि अर्को महिना हेर्नुहोस्।'],
   copyCodeBtn:['Copy code', 'कोड कपी गर्नुहोस्'],
   backupT:    ['Switching phones or browsers?', 'फोन वा ब्राउजर बदल्दै हुनुहुन्छ?'],
@@ -467,7 +467,7 @@ const Demo = {
     const slots = []; let k = 0;
     const days = CHAIN_DEFAULT.weekday === null ? [d0, d0 + 1, d0 + 2].filter((x) => x <= daysIn(m)) : chainDatesFor(m, CHAIN_DEFAULT).map((x) => Number(x.slice(8)));
     for (const dd of days) {
-      for (let h = 5; h < 22; h++) { if ((h + dd) % 3 !== 0) slots.push({ d: `${m}-${pad(dd)}`, h, n: names[k++ % names.length], dev: 'sample', p: false }); }
+      for (let h = 5; h < 17; h++) { if ((h + dd) % 3 !== 0) slots.push({ d: `${m}-${pad(dd)}`, h, n: names[k++ % names.length], dev: 'sample', p: false }); }
     }
     const sd = CHAIN_DEFAULT.weekday === null ? Math.min(daysIn(m), d0 + 1) : (days[0] || 1);
     return { sessions: { [m]: [{ id: 's1', d: `${m}-${pad(sd)}`, t: '20:00', dur: 60, en: 'Worldwide prayer gathering', ne: 'विश्वव्यापी प्रार्थना सभा', link: '' }] },
@@ -488,7 +488,7 @@ const Demo = {
       slots: d.slots.filter((s) => s.d.startsWith(month)).map((s) => ({ d: s.d, h: s.h, n: s.n, m: s.dev === deviceId, p: !!s.p })),
       requests: (d.requests[month] || []).slice().sort((a, b) => a.order - b.order),
       sessions: (d.sessions[month] || []).map((q) => Object.assign({}, q, { joined: d.joins.filter((j) => j.sid === q.id).map((j) => ({ n: j.n, c: j.c, m: j.dev === deviceId })) })).sort((a, b) => ((a.d + a.t) < (b.d + b.t) ? -1 : 1)),
-      config: { tz: DEFAULT_TZ, startHour: 0, endHour: 24, months, nowDate: n.date, nowHour: n.hour, chainWeekday: CHAIN_DEFAULT.weekday, chainWeek: CHAIN_DEFAULT.week }
+      config: { tz: DEFAULT_TZ, startHour: 5, endHour: 17, months, nowDate: n.date, nowHour: n.hour, chainWeekday: CHAIN_DEFAULT.weekday, chainWeek: CHAIN_DEFAULT.week }
     };
   },
   async post(b) {
@@ -582,8 +582,10 @@ const S = {
   full: { on: false, i: 0 }, wl: null
 };
 const isDemo = () => !API_URL;
-const cfg = () => (S.data && S.data.config) || { tz: S.tz, startHour: 0, endHour: 24, months: [curMonth(), nextMonthOf(curMonth())] };
-const hoursList = () => { const c = cfg(), a = []; for (let h = c.startHour; h < c.endHour; h++) a.push(h); return a; };
+const cfg = () => (S.data && S.data.config) || { tz: S.tz, startHour: 5, endHour: 17, months: [curMonth(), nextMonthOf(curMonth())] };
+// The chain runs 5 AM to 5 PM (12 one-hour slots, last one 4-5 PM). This holds even before the server is updated.
+const CHAIN_HOURS = { start: 5, end: 17 };
+const hoursList = () => { const c = cfg(), a = [], s0 = Math.max(c.startHour, CHAIN_HOURS.start), e0 = Math.min(c.endHour, CHAIN_HOURS.end); for (let h = s0; h < e0; h++) a.push(h); return a; };
 const slotIndex = () => { const m = new Map(); (S.data ? S.data.slots : []).forEach((s) => m.set(`${s.d}|${s.h}`, s)); return m; };
 const isPast = (date, h) => date < S.now.date || (date === S.now.date && h < S.now.hour);
 const hasStarted = (date, h) => date < S.now.date || (date === S.now.date && h <= S.now.hour);

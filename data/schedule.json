@@ -160,8 +160,9 @@
       "id": "chain",
       "nth": 1,
       "day": 6,
-      "allDay": true,
-      "en": "Monthly Chain Prayer (24 hours)",
+      "time": "05:00",
+      "minutes": 720,
+      "en": "Monthly Chain Prayer (5 AM - 5 PM)",
       "ne": "",
       "notes": "Pick an open hour in Prayer > Prayer Chain"
     }
