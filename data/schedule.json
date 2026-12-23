@@ -1,0 +1,25 @@
+{
+  "_note": "Weekly church schedule shown on Worship > Calendar. Times are Central (Sioux Falls), 24-hour HH:MM. day: 0 Sunday ... 6 Saturday. 'cancelled' lists dates when a weekly item does not meet (ids from 'weekly'). The church Google Calendar (Awakening Generations Church) is the main record; keep this file in step with it. ne fields are left empty on purpose until a Nepali speaker adds them.",
+  "weekly": [
+    { "id": "sunday", "day": 0, "time": "14:00", "minutes": 120, "en": "Sunday Service", "ne": "", "place": "2101 E 57th St, Sioux Falls" },
+    { "id": "biblestudy", "day": 3, "time": "19:00", "minutes": 30, "en": "Wednesday Bible Study (Zoom)", "ne": "", "place": "Zoom", "link": "https://us02web.zoom.us/j/81910885253?pwd=3HHXsYTiaTXia0CafFyEvfxmHvshP5.1", "notes": "Zoom ID: 81910885253 · Passcode: 2026" },
+    { "id": "prayer", "day": 5, "time": "12:00", "minutes": 60, "en": "Fasting and Prayer", "ne": "", "place": "2101 E 57th St, Sioux Falls" },
+    { "id": "youth", "day": 6, "time": "13:00", "minutes": 60, "en": "Youth Fellowship", "ne": "", "place": "2101 E 57th St, Sioux Falls" },
+    { "id": "mothers", "day": 6, "time": "13:00", "minutes": 60, "en": "Mothers Fellowship", "ne": "", "place": "2101 E 57th St, Sioux Falls" }
+  ],
+  "cancelled": [
+    { "date": "2027-01-16", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-01-23", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-02-20", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-03-20", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-04-24", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-05-22", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-06-19", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-07-10", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-08-21", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-09-18", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-10-23", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-11-20", "ids": ["youth", "mothers"], "en": "Calvary is using the building" },
+    { "date": "2027-12-18", "ids": ["youth", "mothers"], "en": "Calvary is using the building" }
+  ]
+}

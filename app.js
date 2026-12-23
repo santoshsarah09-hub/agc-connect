@@ -994,7 +994,7 @@ function teacherView(v, g) {
 /* ---------- AGC Hub: Worship + Leaders (data lives in your Google Drive through your own Apps Script) ---------- */
 const HUBKEY = 'agc.hub.v1', SEENKEY = 'agc.seen', FEEDKEY = 'agc.hub.feed';
 let HUB = { feed: null, at: 0, me: null, offline: false };
-let WORSHIP = { announcements: [], songs: [], events: [] };
+let WORSHIP = { announcements: [], songs: [], events: [] }, SCHED = { weekly: [], cancelled: [] };
 try { const m = JSON.parse(localStorage.getItem(HUBKEY) || 'null'); if (m && m.token && m.exp > Date.now()) HUB.me = m; } catch (e) {}
 const hubOn = () => !!(CFG.hubUrl && /^https:\/\//.test(CFG.hubUrl));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
@@ -1118,10 +1118,24 @@ async function worshipNews(v) {
     <p class="muted">${a.created ? esc(fmtDay(a.created.slice(0, 10))) : ''}${a.by ? ' · ' + esc(a.by) : ''}</p>${linkBtn(a.link, 'Open link')}</div>`).join('') : '<div class="card">No announcements right now. Check back soon!</div>');
   markSeen();
 }
+/* weekly church schedule (data/schedule.json), with the dates a weekly meeting does not meet */
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const schedName = w => LANG === 'ne' && w.ne ? w.ne : (w.en || w.ne || '');
+const offOn = (id, k) => (SCHED.cancelled || []).find(c => c.date === k && (c.ids || []).includes(id));
+const nextMeet = w => { let x = new Date(); for (let i = 0; i < 400; i++, x = addDays(x, 1)) { if (x.getDay() !== w.day) continue; const k = dateKey(x); if (!offOn(w.id, k)) return k; } return ''; };
+function schedHTML() {
+  const wk = SCHED.weekly || []; if (!wk.length) return '';
+  const today = todayKey(), soon = dateKey(addDays(new Date(), 120));
+  const off = (SCHED.cancelled || []).filter(c => c.date >= today && c.date <= soon).sort((a, b) => a.date < b.date ? -1 : 1);
+  const name = id => { const w = wk.find(x => x.id === id); return w ? schedName(w) : id; };
+  return `<div class="card gold"><h2>Every week</h2>${wk.map(w => { const nk = nextMeet(w);
+    return `<div class="slot"><div class="t"><b>${esc(schedName(w))}</b><div class="muted">${esc(DAYS[w.day] || '')} ${esc(fmtTime(w.time))}${w.place ? ' · ' + esc(w.place) : ''}</div>${w.notes ? `<div class="muted">${esc(w.notes)}</div>` : ''}${nk ? `<div class="muted">Next: ${esc(fmtLong(nk))}</div>` : ''}</div>${linkBtn(w.link, 'Join', 'ghost')}${nk ? calBtns({ title: schedName(w), date: nk, time: w.time, minutes: w.minutes, place: w.place, details: [w.notes, w.link].filter(Boolean).join('\n') }) : ''}</div>`; }).join('')}</div>`
+    + (off.length ? `<div class="card"><h2>No meeting on these days</h2>${off.map(c => `<p><b>${esc(fmtLong(c.date))}</b>: no ${esc((c.ids || []).map(name).join(' or '))}${c.en ? ` <span class="muted">(${esc(c.en)})</span>` : ''}</p>`).join('')}</div>` : '');
+}
 async function worshipCal(v) {
   v.innerHTML = '<div class="card">Loading…</div>';
   const d = await wData(), list = d.events || [];
-  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + (list.length ? list.map(e => {
+  v.innerHTML = `${hubNote()}${offNote()}<p class="muted">Times are Central Time (Sioux Falls). Your calendar shows them in your own time.</p>` + schedHTML() + (list.length ? list.map(e => {
     const title = (LANG === 'ne' && e.ne ? e.ne : (e.en || e.ne));
     return `<div class="card"><h2>${esc(title)}</h2><p><b>${esc(fmtLong(e.date))}</b> ${esc(fmtTime(e.time))}</p>${e.place ? `<p>📍 ${esc(e.place)}</p>` : ''}${e.notes ? `<p class="muted">${esc(e.notes)}</p>` : ''}
       ${linkBtn(e.link, 'Open link', 'ghost')}${calBtns({ title, date: e.date, time: e.time, minutes: e.minutes, place: e.place, details: e.notes || '' })}</div>`;
@@ -1440,6 +1454,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   NE = ((await getJson('data/i18n.json')) || {}).ne || {}; S.lang = LANG; applyLang();
   SHINE = (await getJson('data/shine.json')) || SHINE; PRAYER = (await getJson('data/prayer.json')) || PRAYER;
   WORSHIP = Object.assign({ announcements: [], songs: [], events: [], board: [] }, (await getJson('data/worship.json')) || {});
+  SCHED = Object.assign({ weekly: [], cancelled: [] }, (await getJson('data/schedule.json')) || {});
   ASK = (await getJson('data/ask.json')) || ASK;
   HOME = (await getJson('data/home.json')) || HOME; VOTD = (await getJson('data/votd.json')) || VOTD; GAMES = (await getJson('data/games.json')) || GAMES;
   if (hubOn()) { await Promise.race([hubFeed(), new Promise(r => setTimeout(r, 2500))]); }

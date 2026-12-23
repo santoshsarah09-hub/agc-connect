@@ -38,6 +38,7 @@ Without the Hub, Worship shows only what is in `data/worship.json`, and Leaders 
 Word Order, Which Verse Is It, Missing Word, Who Am I, Books in Order, Old or New Testament, Memory Match.
 
 ## Weekly updates (pastor edits these files in the repo)
+- `data/schedule.json`: the weekly church schedule (Sunday service, Wednesday Bible Study on Zoom, Friday prayer, Saturday Youth and Mothers Fellowship) and the dates a meeting is off. It shows on Worship > Calendar. Keep it in step with the church Google Calendar.
 - `data/shine.json`: weekly verse, lesson, announcements, game verses, optional `verseText`
 - `data/prayer.json`: monthly prayer requests, English in `en`, Nepali in `ne`
 - `data/home.json`: Mission, Vision, 4E. The Nepali (`ne`) fields are empty on purpose; add your own.
